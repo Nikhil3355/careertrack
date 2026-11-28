@@ -710,3 +710,168 @@ tbody tr:hover {
     }
 
 }
+
+
+/* =================================
+   CAREERTRACK MOBILE IMPROVEMENTS
+================================= */
+
+@media (max-width: 700px) {
+
+    html, body {
+        width: 100%;
+        overflow-x: hidden;
+    }
+
+    .app-container {
+        width: 100%;
+        overflow-x: hidden;
+    }
+
+    /* Compact mobile sidebar */
+    .sidebar {
+        width: 65px;
+        padding: 18px 7px;
+        overflow: hidden;
+    }
+
+    .logo {
+        justify-content: center;
+        padding: 0;
+        margin-bottom: 35px;
+    }
+
+    .logo > span:last-child,
+    .sidebar-footer {
+        display: none;
+    }
+
+    /* Hide navigation text, retain icons */
+    .nav-link {
+        width: 100%;
+        min-height: 48px;
+        padding: 10px 0;
+        justify-content: center;
+        font-size: 0;
+        white-space: nowrap;
+    }
+
+    .nav-link span {
+        font-size: 20px;
+        flex-shrink: 0;
+    }
+
+    /* Main content */
+    .main-content {
+        margin-left: 65px;
+        width: calc(100% - 65px);
+        min-width: 0;
+        padding: 20px 14px;
+    }
+
+    .topbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 14px;
+    }
+
+    .topbar h1 {
+        font-size: 23px;
+    }
+
+    .topbar .primary-button {
+        width: 100%;
+    }
+
+    /* Dashboard */
+    .welcome-section {
+        padding: 18px;
+    }
+
+    .welcome-section h2 {
+        font-size: 19px;
+    }
+
+    .welcome-section p {
+        font-size: 13px;
+    }
+
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .stat-card {
+        min-width: 0;
+        padding: 14px;
+    }
+
+    .stat-card h2 {
+        font-size: 25px;
+    }
+
+    .stat-card span {
+        font-size: 11px;
+    }
+
+    /* Tables */
+    .content-card {
+        min-width: 0;
+        padding: 15px;
+    }
+
+    .table-wrapper {
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Application form */
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .full-width {
+        grid-column: auto;
+    }
+
+    .modal-overlay {
+        padding: 10px;
+    }
+
+    .modal {
+        max-height: 90dvh;
+        padding: 18px;
+    }
+
+    /* Notification */
+    .notification {
+        left: 12px;
+        right: 12px;
+        bottom: calc(16px + env(safe-area-inset-bottom));
+        width: auto;
+        max-width: none;
+        padding: 12px 15px;
+        font-size: 13px;
+        line-height: 1.45;
+        border-radius: 10px;
+        overflow-wrap: anywhere;
+        z-index: 200;
+    }
+}
+
+/* Smaller phones */
+@media (max-width: 360px) {
+
+    .main-content {
+        padding: 16px 10px;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .topbar h1 {
+        font-size: 21px;
+    }
+}
