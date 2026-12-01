@@ -403,9 +403,9 @@ const App = {
             "job-url": application.jobUrl,
             source: application.source,
             status: application.status,
-            "applied-date": application.appliedDate,
-            "followup-date": application.followupDate,
-            "interview-date": application.interviewDate,
+           "applied-date": this.toDateInput(application.appliedDate),
+            "followup-date": this.toDateInput(application.followupDate),
+            "interview-date": this.toDateTimeInput(application.interviewDate),
             "current-ctc": application.currentCTC,
             "expected-ctc": application.expectedCTC,
             "offered-ctc": application.offeredCTC,
@@ -867,7 +867,9 @@ const App = {
                 !["Rejected", "Withdrawn", "Offer"].includes(item.status)
             )
             .filter(item => {
-                const date = new Date(item.followupDate + "T00:00:00");
+                const normalized = this.toDateInput(item.followupDate);
+                if (!normalized) return false;
+                const date = new Date(normalized + "T00:00:00");
                 return date >= today;
             })
             .sort((a, b) =>
@@ -973,12 +975,52 @@ const App = {
 
     },
 
+    toDateInput(value) {
+        if (!value) return "";
+
+        // Already in YYYY-MM-DD format
+        if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())) {
+            return value.trim();
+        }
+
+        const parsed = new Date(value);
+        if (isNaN(parsed.getTime())) return "";
+
+        return [
+            parsed.getFullYear(),
+            String(parsed.getMonth() + 1).padStart(2, "0"),
+            String(parsed.getDate()).padStart(2, "0")
+        ].join("-");
+    },
+
+
+    toDateTimeInput(value) {
+        if (!value) return "";
+
+        // Already in YYYY-MM-DDTHH:mm format
+        if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value.trim())) {
+            return value.trim().slice(0, 16);
+        }
+
+        const parsed = new Date(value);
+        if (isNaN(parsed.getTime())) return "";
+
+        const datePart = this.toDateInput(parsed);
+        const timePart = [
+            String(parsed.getHours()).padStart(2, "0"),
+            String(parsed.getMinutes()).padStart(2, "0")
+        ].join(":");
+
+        return `${datePart}T${timePart}`;
+    },
+
 
     formatDate(date) {
 
-        if (!date) return "-";
+        const normalized = this.toDateInput(date);
+        if (!normalized) return "-";
 
-        const parsed = new Date(date + "T00:00:00");
+        const parsed = new Date(normalized + "T00:00:00");
 
         if (isNaN(parsed.getTime())) return "-";
 
