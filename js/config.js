@@ -14,6 +14,7 @@ const CONFIG = {
         "Saved",
         "Applied",
         "Screening",
+        "Awaiting Schedule",
         "Interview",
         "Offer",
         "Rejected",

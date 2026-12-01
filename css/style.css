@@ -754,6 +754,86 @@ tbody tr:hover {
     }
 }
 
+/* ==============================
+   INTERVIEWS PAGE
+================================ */
+
+.status-awaiting-schedule {
+    background: #e0f5f9;
+    color: #0e7490;
+}
+
+.interview-group {
+    margin-bottom: 26px;
+}
+
+.interview-group:last-child {
+    margin-bottom: 0;
+}
+
+.group-title {
+    font-size: 14px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.group-count {
+    background: var(--primary-light);
+    color: var(--primary);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 20px;
+}
+
+.interview-group .followup-item {
+    margin-bottom: 10px;
+}
+
+.interview-group .followup-item p {
+    margin-bottom: 4px;
+}
+
+.interview-group a {
+    color: var(--primary);
+    text-decoration: none;
+}
+
+.interview-when {
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+.interview-relative {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--success);
+}
+
+.interview-relative.is-past {
+    color: var(--warning);
+}
+
+.interview-relative.is-soon {
+    color: var(--danger);
+}
+
+@media (max-width: 700px) {
+    .interview-group .followup-item {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .interview-when {
+        align-items: flex-start;
+        text-align: left;
+    }
+}
+
 
 
 

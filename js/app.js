@@ -86,6 +86,14 @@ const App = {
                 }
             });
 
+        // Interview card actions
+        document.getElementById("interviews-list")
+            .addEventListener("click", event => {
+                const button = event.target.closest("[data-action='edit']");
+                if (!button) return;
+                this.editApplication(button.dataset.id);
+            });
+
         // Dashboard View All
         document.querySelectorAll(".text-button").forEach(button => {
             button.addEventListener("click", () => {
@@ -485,7 +493,8 @@ const App = {
         const total = this.applications.length;
 
         const inProgress = this.applications.filter(item =>
-            ["Applied", "Screening", "Interview"].includes(item.status)
+            ["Applied", "Screening", "Awaiting Schedule", "Interview"]
+                .includes(item.status)
         ).length;
 
         const interviews = this.applications.filter(item =>
@@ -637,43 +646,161 @@ const App = {
 
     renderInterviews() {
 
-        const interviews = this.applications.filter(item =>
-            item.status === "Interview" || item.interviewDate
+        const container = document.getElementById("interviews-list");
+        const now = Date.now();
+
+        const timeOf = item => {
+            if (!item.interviewDate) return null;
+            const time = new Date(item.interviewDate).getTime();
+            return isNaN(time) ? null : time;
+        };
+
+        const active = this.applications.filter(item =>
+            ["Interview", "Awaiting Schedule"].includes(item.status)
         );
 
-        const container =
-            document.getElementById("interviews-list");
+        // Waiting for a date to be fixed
+        const awaiting = active.filter(item =>
+            item.status === "Awaiting Schedule" || timeOf(item) === null
+        );
 
-        if (!interviews.length) {
+        // Interview with a future date, earliest first
+        const upcoming = active
+            .filter(item =>
+                item.status === "Interview" &&
+                timeOf(item) !== null &&
+                timeOf(item) >= now
+            )
+            .sort((a, b) => timeOf(a) - timeOf(b));
 
+        // Interview date has passed, so status probably needs updating
+        const past = active
+            .filter(item =>
+                item.status === "Interview" &&
+                timeOf(item) !== null &&
+                timeOf(item) < now
+            )
+            .sort((a, b) => timeOf(b) - timeOf(a));
+
+        if (!upcoming.length && !awaiting.length && !past.length) {
             container.innerHTML = `
                 <p class="empty-state">
                     No interviews scheduled.
                 </p>
             `;
-
             return;
         }
 
-        container.innerHTML = interviews.map(item => `
+        const group = (title, items) => items.length
+            ? `
+                <div class="interview-group">
+                    <h3 class="group-title">
+                        ${title}
+                        <span class="group-count">${items.length}</span>
+                    </h3>
+                    ${items.map(item => this.interviewCard(item)).join("")}
+                </div>
+            `
+            : "";
 
+        container.innerHTML =
+            group("Upcoming Interviews", upcoming) +
+            group("Awaiting Scheduling", awaiting) +
+            group("Past Interviews - update status", past);
+    },
+
+
+    interviewCard(item) {
+
+        const hasDate = item.interviewDate &&
+            !isNaN(new Date(item.interviewDate).getTime());
+
+        let whenHtml = "";
+
+        if (hasDate) {
+
+            const relative = this.relativeDay(item.interviewDate);
+
+            const cssClass = relative.cssClass
+                ? " " + relative.cssClass
+                : "";
+
+            whenHtml = `
+                <div class="followup-date">
+                    ${this.formatDateTime(item.interviewDate)}
+                </div>
+                <div class="interview-relative${cssClass}">
+                    ${relative.text}
+                </div>
+            `;
+
+        } else {
+
+            whenHtml = `
+                <div class="followup-date">Date not fixed yet</div>
+            `;
+        }
+
+        const phone = String(item.recruiterPhone || "")
+            .replace(/[^0-9+]/g, "");
+
+        const recruiterParts = [];
+
+        if (item.recruiter) {
+            recruiterParts.push(this.escape(item.recruiter));
+        }
+
+        if (phone) {
+            recruiterParts.push(
+                `<a href="tel:${phone}">${this.escape(item.recruiterPhone)}</a>`
+            );
+        }
+
+        const recruiterHtml = recruiterParts.length
+            ? `<p>Recruiter: ${recruiterParts.join(" · ")}</p>`
+            : "";
+
+        return `
             <div class="followup-item">
 
                 <div>
                     <h3>${this.escape(item.company)}</h3>
-
                     <p>${this.escape(item.position)}</p>
-
                     <p>${this.statusBadge(item.status)}</p>
+                    ${recruiterHtml}
                 </div>
 
-                <div class="followup-date">
-                    ${this.formatDateTime(item.interviewDate)}
+                <div class="interview-when">
+                    ${whenHtml}
+                    <button
+                        class="action-button"
+                        data-action="edit"
+                        data-id="${this.escape(item.id)}">
+                        Edit
+                    </button>
                 </div>
 
             </div>
+        `;
+    },
 
-        `).join("");
+
+    relativeDay(dateString) {
+
+        const target = new Date(dateString);
+        target.setHours(0, 0, 0, 0);
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const diff = Math.round((target - today) / 86400000);
+
+        if (diff === 0)  return { text: "Today", cssClass: "is-soon" };
+        if (diff === 1)  return { text: "Tomorrow", cssClass: "is-soon" };
+        if (diff > 1)    return { text: `In ${diff} days`, cssClass: "" };
+        if (diff === -1) return { text: "Yesterday", cssClass: "is-past" };
+
+        return { text: `${Math.abs(diff)} days ago`, cssClass: "is-past" };
     },
 
 
