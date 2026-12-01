@@ -19,6 +19,13 @@ const CONFIG = {
         "Offer",
         "Rejected",
         "Withdrawn"
-    ]
+    ],
+
+    APPLIED_EMAILS: [
+        "nikhils3355@gmail.com",
+        "sniks2122@gmail.com",
+        "nikhilshingate2000@gmail.com",
+        "shingatenikhil2000@gmail.com"
+    ],
 
 };

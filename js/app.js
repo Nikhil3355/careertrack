@@ -306,6 +306,7 @@ const App = {
             jobUrl: this.value("job-url"),
             source: this.value("source"),
             status: this.value("status"),
+            appliedEmail: this.value("applied-email"),
 
             appliedDate: this.value("applied-date"),
             followupDate: this.value("followup-date"),
@@ -403,6 +404,7 @@ const App = {
             "job-url": application.jobUrl,
             source: application.source,
             status: application.status,
+            "applied-email": application.appliedEmail,
            "applied-date": this.toDateInput(application.appliedDate),
             "followup-date": this.toDateInput(application.followupDate),
             "interview-date": this.toDateTimeInput(application.interviewDate),
@@ -590,7 +592,7 @@ const App = {
 
             container.innerHTML = `
                 <tr>
-                    <td colspan="6" class="empty-state">
+                    <td colspan="7" class="empty-state">
                         No applications found.
                     </td>
                 </tr>
@@ -608,6 +610,8 @@ const App = {
                 <td>${this.escape(item.position)}</td>
 
                 <td>${this.formatDate(item.appliedDate)}</td>
+
+                <td>${this.escape(item.appliedEmail || "-")}</td>
 
                 <td>${this.statusBadge(item.status)}</td>
 
