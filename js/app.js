@@ -6,12 +6,14 @@ const App = {
 
     applications: [],
     editingId: null,
+    settings: {},
 
     /* ======================================
        INITIALIZATION
     ====================================== */
 
     async init() {
+        this.loadSettings();
         this.bindEvents();
         this.setDefaultDate();
         await this.loadApplications();
@@ -105,8 +107,31 @@ const App = {
         document.addEventListener("keydown", event => {
             if (event.key === "Escape") {
                 this.closeModal();
+                this.closeSettingsModal();
             }
         });
+
+        document.getElementById("open-settings-btn")
+            .addEventListener("click", () => this.openSettingsModal());
+
+        document.getElementById("close-settings-modal")
+            .addEventListener("click", () => this.closeSettingsModal());
+
+        document.getElementById("cancel-settings-modal")
+            .addEventListener("click", () => this.closeSettingsModal());
+
+        document.getElementById("settings-modal")
+            .addEventListener("click", event => {
+                if (event.target.id === "settings-modal") {
+                    this.closeSettingsModal();
+                }
+            });
+
+        document.getElementById("settings-form")
+            .addEventListener("submit", event => {
+                event.preventDefault();
+                this.saveSettings();
+            });
     },
 
 
@@ -252,6 +277,65 @@ const App = {
             this.saveLocalData();
 
         }
+    },
+
+    /* ======================================
+       SETTINGS (LOCAL STORAGE)
+    ====================================== */
+
+    loadSettings() {
+        try {
+            const saved = localStorage.getItem("careertrack_settings");
+            this.settings = saved ? JSON.parse(saved) : {};
+        } catch {
+            this.settings = {};
+        }
+    },
+
+
+    openSettingsModal() {
+        document.getElementById("gemini-api-key").value =
+            this.settings.geminiApiKey || "";
+
+        document.getElementById("gemini-model").value =
+            this.settings.geminiModel || "gemini-2.5-flash";
+
+        document.getElementById("default-applied-email").value =
+            this.settings.defaultAppliedEmail || "nikhils3355@gmail.com";
+
+        document.getElementById("resume-link").value =
+            this.settings.resumeLink || "";
+
+        document.getElementById("candidate-profile").value =
+            this.settings.candidateProfile || "";
+
+        document.getElementById("settings-modal")
+            .classList.add("active");
+    },
+
+
+    closeSettingsModal() {
+        document.getElementById("settings-modal")
+            .classList.remove("active");
+    },
+
+
+    saveSettings() {
+        this.settings = {
+            geminiApiKey: this.value("gemini-api-key"),
+            geminiModel: this.value("gemini-model") || "gemini-2.5-flash",
+            defaultAppliedEmail: this.value("default-applied-email"),
+            resumeLink: this.value("resume-link"),
+            candidateProfile: this.value("candidate-profile")
+        };
+
+        localStorage.setItem(
+            "careertrack_settings",
+            JSON.stringify(this.settings)
+        );
+
+        this.closeSettingsModal();
+        this.notify("Settings saved locally!");
     },
 
 
@@ -405,7 +489,7 @@ const App = {
             source: application.source,
             status: application.status,
             "applied-email": application.appliedEmail,
-           "applied-date": this.toDateInput(application.appliedDate),
+            "applied-date": this.toDateInput(application.appliedDate),
             "followup-date": this.toDateInput(application.followupDate),
             "interview-date": this.toDateTimeInput(application.interviewDate),
             "current-ctc": application.currentCTC,
@@ -616,9 +700,9 @@ const App = {
                 <td>${this.statusBadge(item.status)}</td>
 
                 <td>${item.expectedCTC
-                    ? this.escape(item.expectedCTC) + " LPA"
-                    : "-"
-                }</td>
+                ? this.escape(item.expectedCTC) + " LPA"
+                : "-"
+            }</td>
 
                 <td>
 
@@ -799,9 +883,9 @@ const App = {
 
         const diff = Math.round((target - today) / 86400000);
 
-        if (diff === 0)  return { text: "Today", cssClass: "is-soon" };
-        if (diff === 1)  return { text: "Tomorrow", cssClass: "is-soon" };
-        if (diff > 1)    return { text: `In ${diff} days`, cssClass: "" };
+        if (diff === 0) return { text: "Today", cssClass: "is-soon" };
+        if (diff === 1) return { text: "Tomorrow", cssClass: "is-soon" };
+        if (diff > 1) return { text: `In ${diff} days`, cssClass: "" };
         if (diff === -1) return { text: "Yesterday", cssClass: "is-past" };
 
         return { text: `${Math.abs(diff)} days ago`, cssClass: "is-past" };

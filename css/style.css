@@ -688,6 +688,14 @@ tbody tr:hover {
         width: 100%;
     }
 
+    .topbar-actions {
+        width: 100%;
+    }
+
+    .topbar-actions button {
+        flex: 1;
+    }
+
     .welcome-section {
         padding: 18px;
     }
@@ -832,6 +840,12 @@ tbody tr:hover {
         align-items: flex-start;
         text-align: left;
     }
+}
+
+.topbar-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
 }
 
 
