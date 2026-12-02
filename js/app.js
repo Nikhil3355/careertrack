@@ -368,6 +368,49 @@ const App = {
         this.notify("Settings saved locally!");
     },
 
+    extractEmailFromText(text) {
+        if (!text) return "";
+
+        // Handle common LinkedIn obfuscations like "hr [at] company [dot] com"
+        const normalized = text
+            .replace(/\s*[\[\(]\s*at\s*[\]\)]\s*/gi, "@")
+            .replace(/\s*[\[\(]\s*dot\s*[\]\)]\s*/gi, ".");
+
+        const match = normalized.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+        return match ? match[0].trim() : "";
+    },
+
+
+    extractCompanyFromEmail(email) {
+        if (!email || !email.includes("@")) return "";
+
+        const domain = email.split("@")[1].toLowerCase().trim();
+        const genericDomains = [
+            "gmail.com", "yahoo.com", "yahoo.co.in", "outlook.com",
+            "hotmail.com", "live.com", "icloud.com", "rediffmail.com",
+            "protonmail.com", "proton.me", "ymail.com"
+        ];
+
+        if (genericDomains.includes(domain)) return "";
+
+        // Strip common multi-part country TLDs (e.g. .co.in, .co.uk, .com.au)
+        const parts = domain.split(".");
+        const multiPartTlds = ["co", "com", "org", "net", "ac", "gov"];
+        let companyPart = parts[0];
+
+        if (parts.length >= 3 && multiPartTlds.includes(parts[parts.length - 2])) {
+            companyPart = parts[parts.length - 3];
+        } else if (parts.length >= 2) {
+            companyPart = parts[parts.length - 2];
+        }
+
+        // Convert hyphens/underscores to spaces and capitalize words
+        return companyPart
+            .replace(/[-_]+/g, " ")
+            .replace(/\b\w/g, char => char.toUpperCase())
+            .trim();
+    },
+
 
     /* ======================================
        QUICK APPLY (GEMINI AI + GMAIL)
@@ -388,6 +431,9 @@ const App = {
         }
 
         const recruiterEmailInput = this.value("qa-recruiter-email");
+        const detectedEmail = recruiterEmailInput || this.extractEmailFromText(jobDetails);
+        const domainCompanyHint = this.extractCompanyFromEmail(detectedEmail);
+
         const jobUrl = this.value("qa-job-url");
         const model = this.settings.geminiModel || "gemini-3.5-flash-lite";
         const profile = this.settings.candidateProfile ||
@@ -399,23 +445,40 @@ const App = {
         btn.disabled = true;
         btn.textContent = "Generating Draft...";
 
-        const prompt = `You are an expert career assistant drafting a concise, high-converting job application email on behalf of the candidate below.
+        const prompt = `You are an expert career assistant drafting a cleanly formatted, high-converting job application email on behalf of the candidate below.
 
 CANDIDATE PROFILE:
 ${profile}
 ${resumeLink ? `Portfolio / Resume Link: ${resumeLink}` : ""}
 
 INPUT DETAILS:
-- Recruiter Email provided: ${recruiterEmailInput || "Not provided (extract from post if available)"}
+- Recruiter Email detected: ${detectedEmail || "None found yet (extract from post if present)"}
+- Company Name inferred from email domain: ${domainCompanyHint || "None (generic or missing email)"}
 - Job / Post URL: ${jobUrl || "Not provided"}
 - Job Description / Post / Instructions:
 ${jobDetails}
 
 INSTRUCTIONS:
-1. Extract the Company Name, Job Position, Recruiter Name (if mentioned), and Recruiter Email (if mentioned in the text and not provided above). If Company Name is unknown, use "Hiring Team".
-2. Write a crisp, tailored subject line (e.g., "Application for ServiceNow Developer - Nikhil Shingate (5 YOE)").
-3. Write a natural, professional plain-text email body (no markdown asterisks or bold symbols) tailored to the job requirements, highlighting relevant skills from the candidate profile, and mentioning that the resume is attached${resumeLink ? " along with the portfolio link" : ""}.
-4. Sign off cleanly with the candidate's name and contact details from the profile.`;
+1. Extract the Recruiter Email from the post if present (otherwise use the detected email above).
+2. Determine the official Company Name. If the company name is not explicitly written in the post, derive the proper branded Company Name from the recruiter email domain (e.g., "@hcltech.com" -> "HCLTech", "@tcs.com" -> "TCS", "@capgemini.com" -> "Capgemini"). Ignore generic domains like gmail.com or yahoo.com. Only use "Hiring Team" if neither the post nor a corporate email domain gives a company name.
+3. Extract the Job Position and Recruiter Name (if mentioned in the post or clearly present in the email prefix).
+4. Write a crisp subject line (e.g., "Application for ServiceNow Developer - Nikhil Shingate (5 YOE)").
+5. FORMAT THE EMAIL BODY STRICTLY WITH LINE BREAKS using \\n\\n between paragraphs and \\n between list items and sign-off lines. Never write one big block of text. Follow this exact plain-text layout (no markdown asterisks or bold symbols):
+
+Dear [Recruiter Name or Company Hiring Team],
+
+[1-2 sentence opening expressing interest in the role at Company Name.]
+
+Key highlights of my experience:
+- [Bullet 1 tailored to the job/skills]
+- [Bullet 2 tailored to the job/skills]
+- [Bullet 3 tailored to the job/skills]
+
+[1-2 sentences covering notice period/availability, mentioning the attached resume${resumeLink ? ", and including the portfolio link" : ""}.]
+
+Best regards,
+[Candidate Name]
+[Phone / Portfolio link from profile if available]`;
 
         try {
             const response = await fetch(
@@ -457,13 +520,25 @@ INSTRUCTIONS:
 
             const parsed = JSON.parse(rawText);
 
-            document.getElementById("qa-company").value = parsed.company || "";
+            const finalEmail =
+                recruiterEmailInput ||
+                (parsed.recruiterEmail || "").trim() ||
+                detectedEmail ||
+                "";
+
+            const fallbackDomainCompany = this.extractCompanyFromEmail(finalEmail);
+            const aiCompany = (parsed.company || "").trim();
+            const finalCompany =
+                aiCompany && aiCompany.toLowerCase() !== "hiring team"
+                    ? aiCompany
+                    : (fallbackDomainCompany || aiCompany || "Hiring Team");
+
+            document.getElementById("qa-company").value = finalCompany;
             document.getElementById("qa-position").value = parsed.position || "";
             document.getElementById("qa-recruiter-name").value = parsed.recruiterName || "";
-            document.getElementById("qa-to-email").value =
-                recruiterEmailInput || parsed.recruiterEmail || "";
+            document.getElementById("qa-to-email").value = finalEmail;
             document.getElementById("qa-draft-subject").value = parsed.subject || "";
-            document.getElementById("qa-draft-body").value = parsed.body || "";
+            document.getElementById("qa-draft-body").value = (parsed.body || "").trim();
 
             const resultCard = document.getElementById("qa-result-card");
             resultCard.style.display = "block";
@@ -489,17 +564,16 @@ INSTRUCTIONS:
         const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
         if (isMobile) {
-            // Use encodeURIComponent so spaces become %20 (URLSearchParams turns spaces into '+')
+            const crlfBody = body.replace(/\r?\n/g, "\r\n");
             const mailtoUrl =
                 `mailto:${encodeURIComponent(toEmail)}` +
                 `?subject=${encodeURIComponent(subject)}` +
-                `&body=${encodeURIComponent(body)}`;
+                `&body=${encodeURIComponent(crlfBody)}`;
 
             window.location.href = mailtoUrl;
             return;
         }
 
-        // Desktop: open Gmail web directly in the selected account
         const params = new URLSearchParams({
             view: "cm",
             fs: "1",
@@ -965,9 +1039,9 @@ INSTRUCTIONS:
                 <td>${this.statusBadge(item.status)}</td>
 
                 <td>${item.expectedCTC
-                    ? this.escape(item.expectedCTC) + " LPA"
-                    : "-"
-                }</td>
+                ? this.escape(item.expectedCTC) + " LPA"
+                : "-"
+            }</td>
 
                 <td>
 
@@ -1145,9 +1219,9 @@ INSTRUCTIONS:
 
         const diff = Math.round((target - today) / 86400000);
 
-        if (diff === 0)  return { text: "Today", cssClass: "is-soon" };
-        if (diff === 1)  return { text: "Tomorrow", cssClass: "is-soon" };
-        if (diff > 1)    return { text: `In ${diff} days`, cssClass: "" };
+        if (diff === 0) return { text: "Today", cssClass: "is-soon" };
+        if (diff === 1) return { text: "Tomorrow", cssClass: "is-soon" };
+        if (diff > 1) return { text: `In ${diff} days`, cssClass: "" };
         if (diff === -1) return { text: "Yesterday", cssClass: "is-past" };
 
         return { text: `${Math.abs(diff)} days ago`, cssClass: "is-past" };
