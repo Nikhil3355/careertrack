@@ -310,6 +310,10 @@ const App = {
             this.settings = {};
         }
 
+        if (!this.settings.geminiModel || /^gemini-2\./.test(this.settings.geminiModel)) {
+            this.settings.geminiModel = "gemini-3.5-flash-lite";
+        }
+
         const qaEmailSelect = document.getElementById("qa-applied-email");
         if (qaEmailSelect && this.settings.defaultAppliedEmail) {
             qaEmailSelect.value = this.settings.defaultAppliedEmail;
@@ -325,7 +329,7 @@ const App = {
         const profileEl = document.getElementById("candidate-profile");
 
         if (apiKeyEl) apiKeyEl.value = this.settings.geminiApiKey || "";
-        if (modelEl) modelEl.value = this.settings.geminiModel || "gemini-2.5-flash";
+        if (modelEl) modelEl.value = this.settings.geminiModel || "gemini-3.5-flash-lite";
         if (emailEl) emailEl.value = this.settings.defaultAppliedEmail || "nikhils3355@gmail.com";
         if (linkEl) linkEl.value = this.settings.resumeLink || "";
         if (profileEl) profileEl.value = this.settings.candidateProfile || "";
@@ -344,7 +348,7 @@ const App = {
     saveSettings() {
         this.settings = {
             geminiApiKey: this.value("gemini-api-key"),
-            geminiModel: this.value("gemini-model") || "gemini-2.5-flash",
+            geminiModel: this.value("gemini-model") || "gemini-3.5-flash-lite",
             defaultAppliedEmail: this.value("default-applied-email"),
             resumeLink: this.value("resume-link"),
             candidateProfile: this.value("candidate-profile")
@@ -385,7 +389,7 @@ const App = {
 
         const recruiterEmailInput = this.value("qa-recruiter-email");
         const jobUrl = this.value("qa-job-url");
-        const model = this.settings.geminiModel || "gemini-2.5-flash";
+        const model = this.settings.geminiModel || "gemini-3.5-flash-lite";
         const profile = this.settings.candidateProfile ||
             "Nikhil Shingate, ServiceNow Developer with 5 years of experience in ITSM, CSM, Service Catalog, Flow Designer, Scoped Apps, ACLs, and REST Integrations.";
         const resumeLink = this.settings.resumeLink || "";
