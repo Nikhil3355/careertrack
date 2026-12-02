@@ -7,6 +7,7 @@ const App = {
     applications: [],
     editingId: null,
     settings: {},
+    selectedPostImage: null,
 
     /* ======================================
        INITIALIZATION
@@ -35,7 +36,7 @@ const App = {
                 });
             });
 
-        // Add application modal
+        // Add / Edit application modal
         document.getElementById("add-application-btn")
             ?.addEventListener("click", () => {
                 this.openModal();
@@ -115,9 +116,14 @@ const App = {
                 this.saveSettings();
             });
 
-        // Quick Apply (AI Drafter)
+        // Quick Apply (AI Drafter & Screenshot Upload)
         document.getElementById("top-quick-apply-btn")
             ?.addEventListener("click", () => this.navigate("quick-apply"));
+
+        document.getElementById("qa-post-image")
+            ?.addEventListener("change", event => {
+                this.handlePostImageUpload(event);
+            });
 
         document.getElementById("quick-apply-form")
             ?.addEventListener("submit", event => {
@@ -310,6 +316,7 @@ const App = {
             this.settings = {};
         }
 
+        // Auto-migrate retired Gemini 2.x models
         if (!this.settings.geminiModel || /^gemini-2\./.test(this.settings.geminiModel)) {
             this.settings.geminiModel = "gemini-3.5-flash-lite";
         }
@@ -368,6 +375,39 @@ const App = {
         this.notify("Settings saved locally!");
     },
 
+
+    /* ======================================
+       QUICK APPLY (GEMINI AI + GMAIL)
+    ====================================== */
+
+    handlePostImageUpload(event) {
+        const file = event.target.files?.[0];
+        const previewWrap = document.getElementById("qa-image-preview");
+        const previewImg = document.getElementById("qa-preview-img");
+
+        if (!file) {
+            this.selectedPostImage = null;
+            if (previewWrap) previewWrap.style.display = "none";
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = () => {
+            const dataUrl = reader.result;
+            const base64Data = String(dataUrl).split(",")[1];
+
+            this.selectedPostImage = {
+                mimeType: file.type || "image/jpeg",
+                data: base64Data
+            };
+
+            if (previewImg) previewImg.src = dataUrl;
+            if (previewWrap) previewWrap.style.display = "block";
+        };
+        reader.readAsDataURL(file);
+    },
+
+
     extractEmailFromText(text) {
         if (!text) return "";
 
@@ -393,7 +433,6 @@ const App = {
 
         if (genericDomains.includes(domain)) return "";
 
-        // Strip common multi-part country TLDs (e.g. .co.in, .co.uk, .com.au)
         const parts = domain.split(".");
         const multiPartTlds = ["co", "com", "org", "net", "ac", "gov"];
         let companyPart = parts[0];
@@ -404,17 +443,12 @@ const App = {
             companyPart = parts[parts.length - 2];
         }
 
-        // Convert hyphens/underscores to spaces and capitalize words
         return companyPart
             .replace(/[-_]+/g, " ")
             .replace(/\b\w/g, char => char.toUpperCase())
             .trim();
     },
 
-
-    /* ======================================
-       QUICK APPLY (GEMINI AI + GMAIL)
-    ====================================== */
 
     async generateAIDraft() {
         const apiKey = (this.settings.geminiApiKey || "").trim();
@@ -425,8 +459,8 @@ const App = {
         }
 
         const jobDetails = this.value("qa-job-details");
-        if (!jobDetails) {
-            this.notify("Please paste a job description, LinkedIn post, or instructions.", true);
+        if (!jobDetails && !this.selectedPostImage) {
+            this.notify("Please upload a LinkedIn post screenshot or paste the post text.", true);
             return;
         }
 
@@ -452,18 +486,19 @@ ${profile}
 ${resumeLink ? `Portfolio / Resume Link: ${resumeLink}` : ""}
 
 INPUT DETAILS:
-- Recruiter Email detected: ${detectedEmail || "None found yet (extract from post if present)"}
+- Recruiter Email detected from text: ${detectedEmail || "None found yet (extract from screenshot or post text if present)"}
 - Company Name inferred from email domain: ${domainCompanyHint || "None (generic or missing email)"}
 - Job / Post URL: ${jobUrl || "Not provided"}
-- Job Description / Post / Instructions:
-${jobDetails}
+- Job Description / Post Text / Custom Instructions:
+${jobDetails || "Read details from the attached screenshot."}
 
 INSTRUCTIONS:
-1. Extract the Recruiter Email from the post if present (otherwise use the detected email above).
-2. Determine the official Company Name. If the company name is not explicitly written in the post, derive the proper branded Company Name from the recruiter email domain (e.g., "@hcltech.com" -> "HCLTech", "@tcs.com" -> "TCS", "@capgemini.com" -> "Capgemini"). Ignore generic domains like gmail.com or yahoo.com. Only use "Hiring Team" if neither the post nor a corporate email domain gives a company name.
-3. Extract the Job Position and Recruiter Name (if mentioned in the post or clearly present in the email prefix).
+0. If an image/screenshot of a LinkedIn post or job flyer is attached, read ALL text in the image carefully—especially any email address, company logo/name, recruiter name, job title, and required skills.
+1. Extract the Recruiter Email from the screenshot or post text (if not already provided above).
+2. Determine the official Company Name. If the company name is not explicitly written in the post or screenshot, derive the proper branded Company Name from the recruiter email domain (e.g., "@hcltech.com" -> "HCLTech", "@tcs.com" -> "TCS", "@capgemini.com" -> "Capgemini"). Ignore generic domains like gmail.com or yahoo.com. Only use "Hiring Team" if neither the post nor a corporate email domain gives a company name.
+3. Extract the Job Position and Recruiter Name (if mentioned in the post, screenshot, or clearly present in the email prefix).
 4. Write a crisp subject line (e.g., "Application for ServiceNow Developer - Nikhil Shingate (5 YOE)").
-5. FORMAT THE EMAIL BODY STRICTLY WITH LINE BREAKS using \\n\\n between paragraphs and \\n between list items and sign-off lines. Never write one big block of text. Follow this exact plain-text layout (no markdown asterisks or bold symbols):
+5. FORMAT THE EMAIL BODY STRICTLY WITH LINE BREAKS using blank lines between paragraphs and individual lines for bullet points and sign-off. Never write one big block of text. Follow this exact plain-text layout (no markdown asterisks or bold symbols):
 
 Dear [Recruiter Name or Company Hiring Team],
 
@@ -480,6 +515,17 @@ Best regards,
 [Candidate Name]
 [Phone / Portfolio link from profile if available]`;
 
+        const parts = [{ text: prompt }];
+
+        if (this.selectedPostImage) {
+            parts.push({
+                inlineData: {
+                    mimeType: this.selectedPostImage.mimeType,
+                    data: this.selectedPostImage.data
+                }
+            });
+        }
+
         try {
             const response = await fetch(
                 `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
@@ -487,7 +533,7 @@ Best regards,
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
-                        contents: [{ role: "user", parts: [{ text: prompt }] }],
+                        contents: [{ role: "user", parts: parts }],
                         generationConfig: {
                             responseMimeType: "application/json",
                             responseSchema: {
@@ -522,7 +568,7 @@ Best regards,
 
             const finalEmail =
                 recruiterEmailInput ||
-                (parsed.recruiterEmail || "").trim() ||
+                this.extractEmailFromText(parsed.recruiterEmail || "") ||
                 detectedEmail ||
                 "";
 
@@ -533,12 +579,16 @@ Best regards,
                     ? aiCompany
                     : (fallbackDomainCompany || aiCompany || "Hiring Team");
 
+            const formattedBody = (parsed.body || "")
+                .replace(/\\n/g, "\n")
+                .trim();
+
             document.getElementById("qa-company").value = finalCompany;
             document.getElementById("qa-position").value = parsed.position || "";
             document.getElementById("qa-recruiter-name").value = parsed.recruiterName || "";
             document.getElementById("qa-to-email").value = finalEmail;
             document.getElementById("qa-draft-subject").value = parsed.subject || "";
-            document.getElementById("qa-draft-body").value = (parsed.body || "").trim();
+            document.getElementById("qa-draft-body").value = formattedBody;
 
             const resultCard = document.getElementById("qa-result-card");
             resultCard.style.display = "block";
@@ -566,7 +616,7 @@ Best regards,
         if (isMobile) {
             const crlfBody = body.replace(/\r?\n/g, "\r\n");
             const mailtoUrl =
-                `mailto:${encodeURIComponent(toEmail)}` +
+                `mailto:${toEmail}` +
                 `?subject=${encodeURIComponent(subject)}` +
                 `&body=${encodeURIComponent(crlfBody)}`;
 
@@ -596,8 +646,12 @@ Best regards,
             return;
         }
 
-        // Open Gmail immediately before async call so popup blockers allow it
-        this.openGmailCompose();
+        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+        // On desktop, open immediately before async call so popup blockers allow it
+        if (!isMobile) {
+            this.openGmailCompose();
+        }
 
         const today = new Date();
         const appliedDate = [
@@ -607,7 +661,7 @@ Best regards,
         ].join("-");
 
         const jobUrl = this.value("qa-job-url");
-        const source = jobUrl.toLowerCase().includes("linkedin.com")
+        const source = jobUrl.toLowerCase().includes("linkedin.com") || jobUrl.toLowerCase().includes("lnkd.in")
             ? "LinkedIn"
             : "Recruiter";
 
@@ -638,11 +692,20 @@ Best regards,
             await this.persistApplication(application, true);
             this.render();
             this.notify("Opened Gmail & logged application to tracker!");
+
+            // On mobile, launch Gmail app after saving so switching apps doesn't cancel the Sheet request
+            if (isMobile) {
+                this.openGmailCompose();
+            }
         } catch (error) {
             console.error(error);
             await this.loadApplications();
             this.render();
-            this.notify("Gmail opened, but failed to save to Sheet: " + error.message, true);
+            this.notify("Failed to save to Sheet: " + error.message, true);
+
+            if (isMobile) {
+                this.openGmailCompose();
+            }
         }
     },
 
@@ -660,12 +723,21 @@ Best regards,
 
     clearQuickApply() {
         document.getElementById("quick-apply-form")?.reset();
+
         if (this.settings.defaultAppliedEmail) {
             const qaEmailSelect = document.getElementById("qa-applied-email");
             if (qaEmailSelect) {
                 qaEmailSelect.value = this.settings.defaultAppliedEmail;
             }
         }
+
+        this.selectedPostImage = null;
+
+        const previewWrap = document.getElementById("qa-image-preview");
+        if (previewWrap) {
+            previewWrap.style.display = "none";
+        }
+
         const resultCard = document.getElementById("qa-result-card");
         if (resultCard) {
             resultCard.style.display = "none";
@@ -774,6 +846,7 @@ Best regards,
                     return;
                 }
 
+                application.createdAt = this.applications[index].createdAt || "";
                 this.applications[index] = application;
             }
 
@@ -999,7 +1072,8 @@ Best regards,
 
             const matchesSearch =
                 (item.company || "").toLowerCase().includes(search) ||
-                (item.position || "").toLowerCase().includes(search);
+                (item.position || "").toLowerCase().includes(search) ||
+                (item.appliedEmail || "").toLowerCase().includes(search);
 
             const matchesStatus =
                 !status || item.status === status;
@@ -1039,9 +1113,9 @@ Best regards,
                 <td>${this.statusBadge(item.status)}</td>
 
                 <td>${item.expectedCTC
-                ? this.escape(item.expectedCTC) + " LPA"
-                : "-"
-            }</td>
+                    ? this.escape(item.expectedCTC) + " LPA"
+                    : "-"
+                }</td>
 
                 <td>
 
@@ -1219,9 +1293,9 @@ Best regards,
 
         const diff = Math.round((target - today) / 86400000);
 
-        if (diff === 0) return { text: "Today", cssClass: "is-soon" };
-        if (diff === 1) return { text: "Tomorrow", cssClass: "is-soon" };
-        if (diff > 1) return { text: `In ${diff} days`, cssClass: "" };
+        if (diff === 0)  return { text: "Today", cssClass: "is-soon" };
+        if (diff === 1)  return { text: "Tomorrow", cssClass: "is-soon" };
+        if (diff > 1)    return { text: `In ${diff} days`, cssClass: "" };
         if (diff === -1) return { text: "Yesterday", cssClass: "is-past" };
 
         return { text: `${Math.abs(diff)} days ago`, cssClass: "is-past" };
@@ -1235,9 +1309,10 @@ Best regards,
     renderFollowups() {
 
         const items = this.applications
-            .filter(item => item.followupDate)
+            .filter(item => this.toDateInput(item.followupDate))
             .sort((a, b) =>
-                a.followupDate.localeCompare(b.followupDate)
+                this.toDateInput(a.followupDate)
+                    .localeCompare(this.toDateInput(b.followupDate))
             );
 
         const container =
@@ -1287,7 +1362,7 @@ Best regards,
 
         const items = this.applications
             .filter(item =>
-                item.followupDate &&
+                this.toDateInput(item.followupDate) &&
                 !["Rejected", "Withdrawn", "Offer"].includes(item.status)
             )
             .filter(item => {
@@ -1297,7 +1372,8 @@ Best regards,
                 return date >= today;
             })
             .sort((a, b) =>
-                a.followupDate.localeCompare(b.followupDate)
+                this.toDateInput(a.followupDate)
+                    .localeCompare(this.toDateInput(b.followupDate))
             )
             .slice(0, 5);
 

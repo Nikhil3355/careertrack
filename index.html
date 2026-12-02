@@ -212,10 +212,19 @@
                             </div>
 
                             <div class="form-group full-width">
-                                <label for="qa-job-details">Job Description / LinkedIn Post Content / Custom
-                                    Instructions *</label>
-                                <textarea id="qa-job-details" rows="6" required
-                                    placeholder="Paste the LinkedIn post, job description, or write instructions like: 'Cold email for ServiceNow Developer opening at HCL, highlight 5 YOE in ITSM, Catalog, and REST integrations.'"></textarea>
+                                <label for="qa-post-image">LinkedIn Post Screenshot (Recommended on Mobile)</label>
+                                <input type="file" id="qa-post-image" accept="image/*">
+                                <div id="qa-image-preview" style="display: none; margin-top: 8px;">
+                                    <img id="qa-preview-img" alt="Post preview"
+                                        style="max-height: 180px; border-radius: 8px; border: 1px solid #e8eaf0;">
+                                </div>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label for="qa-job-details">Job Description / LinkedIn Post Text / Custom
+                                    Instructions</label>
+                                <textarea id="qa-job-details" rows="5"
+                                    placeholder="Optional if uploading a screenshot. Add extra notes like: 'Emphasize ITSM & serving notice period' or paste the full LinkedIn post text here."></textarea>
                             </div>
 
                         </div>
@@ -632,7 +641,7 @@
     <!-- JAVASCRIPT FILES -->
     <script src="js/config.js?v=2"></script>
     <script src="js/api.js?v=2"></script>
-    <script src="js/app.js?v=4"></script>
+    <script src="js/app.js?v=5"></script>
 
 </body>
 
