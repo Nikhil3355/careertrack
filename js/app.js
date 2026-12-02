@@ -486,6 +486,20 @@ INSTRUCTIONS:
         const subject = this.value("qa-draft-subject");
         const body = document.getElementById("qa-draft-body").value;
 
+        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+        if (isMobile) {
+            // Use encodeURIComponent so spaces become %20 (URLSearchParams turns spaces into '+')
+            const mailtoUrl =
+                `mailto:${encodeURIComponent(toEmail)}` +
+                `?subject=${encodeURIComponent(subject)}` +
+                `&body=${encodeURIComponent(body)}`;
+
+            window.location.href = mailtoUrl;
+            return;
+        }
+
+        // Desktop: open Gmail web directly in the selected account
         const params = new URLSearchParams({
             view: "cm",
             fs: "1",
