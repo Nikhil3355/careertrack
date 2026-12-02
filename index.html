@@ -27,6 +27,10 @@
                     <span>▦</span> Dashboard
                 </button>
 
+                <button class="nav-link" data-page="quick-apply">
+                    <span>✦</span> Quick Apply
+                </button>
+
                 <button class="nav-link" data-page="applications">
                     <span>▤</span> Applications
                 </button>
@@ -62,6 +66,9 @@
                 <div class="topbar-actions">
                     <button class="secondary-button" id="open-settings-btn" type="button">
                         ⚙ Settings
+                    </button>
+                    <button class="secondary-button" id="top-quick-apply-btn" type="button">
+                        ✦ Quick Apply
                     </button>
                     <button class="primary-button" id="add-application-btn" type="button">
                         + Add Application
@@ -165,6 +172,121 @@
                         <p class="empty-state">No upcoming follow-ups.</p>
                     </div>
 
+                </div>
+
+            </section>
+
+            <!-- QUICK APPLY (AI EMAIL DRAFTER) PAGE -->
+            <section class="page" id="quick-apply-page">
+
+                <div class="content-card">
+                    <div class="section-heading">
+                        <div>
+                            <h2>AI Job Application Drafter</h2>
+                            <p>Paste a recruiter email, LinkedIn post text, or job description to draft an email and log it automatically.</p>
+                        </div>
+                    </div>
+
+                    <form id="quick-apply-form">
+                        <div class="form-grid">
+
+                            <div class="form-group">
+                                <label for="qa-recruiter-email">Recruiter Email (Optional if inside post text)</label>
+                                <input type="email" id="qa-recruiter-email" placeholder="recruiter@company.com">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="qa-applied-email">Apply From Email *</label>
+                                <select id="qa-applied-email" required>
+                                    <option value="nikhils3355@gmail.com">nikhils3355@gmail.com</option>
+                                    <option value="sniks2122@gmail.com">sniks2122@gmail.com</option>
+                                    <option value="nikhilshingate2000@gmail.com">nikhilshingate2000@gmail.com</option>
+                                    <option value="shingatenikhil2000@gmail.com">shingatenikhil2000@gmail.com</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label for="qa-job-url">LinkedIn Post / Job URL (Optional)</label>
+                                <input type="url" id="qa-job-url" placeholder="https://www.linkedin.com/posts/...">
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label for="qa-job-details">Job Description / LinkedIn Post Content / Custom Instructions *</label>
+                                <textarea
+                                    id="qa-job-details"
+                                    rows="6"
+                                    required
+                                    placeholder="Paste the LinkedIn post, job description, or write instructions like: 'Cold email for ServiceNow Developer opening at HCL, highlight 5 YOE in ITSM, Catalog, and REST integrations.'"
+                                ></textarea>
+                            </div>
+
+                        </div>
+
+                        <div class="qa-actions">
+                            <button type="button" class="secondary-button" id="qa-clear-btn">
+                                Clear
+                            </button>
+                            <button type="submit" class="primary-button" id="qa-generate-btn">
+                                ✦ Generate Email Draft
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- GENERATED DRAFT PREVIEW & GMAIL LAUNCHER -->
+                <div class="content-card" id="qa-result-card" style="display: none;">
+                    <div class="section-heading">
+                        <div>
+                            <h2>Generated Email Draft</h2>
+                            <p>Review or tweak any field below before opening in Gmail.</p>
+                        </div>
+                    </div>
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label for="qa-company">Company Name *</label>
+                            <input type="text" id="qa-company" placeholder="Company Name">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="qa-position">Job Position *</label>
+                            <input type="text" id="qa-position" placeholder="ServiceNow Developer">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="qa-recruiter-name">Recruiter Name</label>
+                            <input type="text" id="qa-recruiter-name" placeholder="Optional">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="qa-to-email">To (Recruiter Email)</label>
+                            <input type="email" id="qa-to-email" placeholder="recruiter@company.com">
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="qa-draft-subject">Email Subject *</label>
+                            <input type="text" id="qa-draft-subject">
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="qa-draft-body">Email Body *</label>
+                            <textarea id="qa-draft-body" rows="10"></textarea>
+                        </div>
+
+                    </div>
+
+                    <div class="qa-actions">
+                        <button type="button" class="secondary-button" id="qa-copy-btn">
+                            Copy Email
+                        </button>
+                        <button type="button" class="secondary-button" id="qa-gmail-only-btn">
+                            Open in Gmail Only
+                        </button>
+                        <button type="button" class="primary-button" id="qa-gmail-and-log-btn">
+                            ✉ Open in Gmail &amp; Log Application
+                        </button>
+                    </div>
                 </div>
 
             </section>

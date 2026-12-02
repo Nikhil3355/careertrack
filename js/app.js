@@ -27,7 +27,7 @@ const App = {
 
     bindEvents() {
 
-        // Navigation
+        // Navigation (Sidebar & View All links)
         document.querySelectorAll(".nav-link, [data-page]")
             .forEach(button => {
                 button.addEventListener("click", () => {
@@ -35,45 +35,41 @@ const App = {
                 });
             });
 
-        // Add application
+        // Add application modal
         document.getElementById("add-application-btn")
-            .addEventListener("click", () => {
+            ?.addEventListener("click", () => {
                 this.openModal();
             });
 
-        // Close modal
         document.getElementById("close-modal")
-            .addEventListener("click", () => this.closeModal());
+            ?.addEventListener("click", () => this.closeModal());
 
         document.getElementById("cancel-modal")
-            .addEventListener("click", () => this.closeModal());
+            ?.addEventListener("click", () => this.closeModal());
 
-        // Form submission
         document.getElementById("application-form")
-            .addEventListener("submit", event => {
+            ?.addEventListener("submit", event => {
                 event.preventDefault();
                 this.saveApplication();
             });
 
-        // Search
-        document.getElementById("application-search")
-            .addEventListener("input", () => this.renderApplications());
-
-        // Status filter
-        document.getElementById("status-filter")
-            .addEventListener("change", () => this.renderApplications());
-
-        // Close modal by clicking outside
         document.getElementById("application-modal")
-            .addEventListener("click", event => {
+            ?.addEventListener("click", event => {
                 if (event.target.id === "application-modal") {
                     this.closeModal();
                 }
             });
 
-        // Table actions
+        // Search & status filter
+        document.getElementById("application-search")
+            ?.addEventListener("input", () => this.renderApplications());
+
+        document.getElementById("status-filter")
+            ?.addEventListener("change", () => this.renderApplications());
+
+        // Table actions (Edit / Delete)
         document.getElementById("applications-table")
-            .addEventListener("click", event => {
+            ?.addEventListener("click", event => {
                 const button = event.target.closest("[data-action]");
                 if (!button) return;
 
@@ -90,48 +86,64 @@ const App = {
 
         // Interview card actions
         document.getElementById("interviews-list")
-            .addEventListener("click", event => {
+            ?.addEventListener("click", event => {
                 const button = event.target.closest("[data-action='edit']");
                 if (!button) return;
                 this.editApplication(button.dataset.id);
             });
 
-        // Dashboard View All
-        document.querySelectorAll(".text-button").forEach(button => {
-            button.addEventListener("click", () => {
-                this.navigate(button.dataset.page);
-            });
-        });
-
-        // Escape key closes modal
-        document.addEventListener("keydown", event => {
-            if (event.key === "Escape") {
-                this.closeModal();
-                this.closeSettingsModal();
-            }
-        });
-
+        // Settings modal
         document.getElementById("open-settings-btn")
-            .addEventListener("click", () => this.openSettingsModal());
+            ?.addEventListener("click", () => this.openSettingsModal());
 
         document.getElementById("close-settings-modal")
-            .addEventListener("click", () => this.closeSettingsModal());
+            ?.addEventListener("click", () => this.closeSettingsModal());
 
         document.getElementById("cancel-settings-modal")
-            .addEventListener("click", () => this.closeSettingsModal());
+            ?.addEventListener("click", () => this.closeSettingsModal());
 
         document.getElementById("settings-modal")
-            .addEventListener("click", event => {
+            ?.addEventListener("click", event => {
                 if (event.target.id === "settings-modal") {
                     this.closeSettingsModal();
                 }
             });
 
         document.getElementById("settings-form")
-            .addEventListener("submit", event => {
+            ?.addEventListener("submit", event => {
                 event.preventDefault();
                 this.saveSettings();
             });
+
+        // Quick Apply (AI Drafter)
+        document.getElementById("top-quick-apply-btn")
+            ?.addEventListener("click", () => this.navigate("quick-apply"));
+
+        document.getElementById("quick-apply-form")
+            ?.addEventListener("submit", event => {
+                event.preventDefault();
+                this.generateAIDraft();
+            });
+
+        document.getElementById("qa-clear-btn")
+            ?.addEventListener("click", () => this.clearQuickApply());
+
+        document.getElementById("qa-copy-btn")
+            ?.addEventListener("click", () => this.copyDraftToClipboard());
+
+        document.getElementById("qa-gmail-only-btn")
+            ?.addEventListener("click", () => this.openGmailCompose());
+
+        document.getElementById("qa-gmail-and-log-btn")
+            ?.addEventListener("click", () => this.applyAndLogApplication());
+
+        // Escape key closes active modals
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape") {
+                this.closeModal();
+                this.closeSettingsModal();
+            }
+        });
     },
 
 
@@ -143,6 +155,7 @@ const App = {
 
         const validPages = [
             "dashboard",
+            "quick-apply",
             "applications",
             "interviews",
             "followups"
@@ -150,12 +163,14 @@ const App = {
 
         if (!validPages.includes(page)) return;
 
+        const targetSection = document.getElementById(`${page}-page`);
+        if (!targetSection) return;
+
         document.querySelectorAll(".page").forEach(section => {
             section.classList.remove("active");
         });
 
-        document.getElementById(`${page}-page`)
-            .classList.add("active");
+        targetSection.classList.add("active");
 
         document.querySelectorAll(".nav-link").forEach(button => {
             button.classList.toggle(
@@ -166,6 +181,7 @@ const App = {
 
         const titles = {
             dashboard: "Dashboard",
+            "quick-apply": "Quick Apply",
             applications: "Applications",
             interviews: "Interviews",
             followups: "Follow-ups"
@@ -173,6 +189,7 @@ const App = {
 
         const subtitles = {
             dashboard: "Track your job search progress.",
+            "quick-apply": "Draft tailored emails with Gemini and apply via Gmail.",
             applications: "Manage your job applications.",
             interviews: "Manage your interview schedule.",
             followups: "Stay connected with recruiters."
@@ -184,7 +201,6 @@ const App = {
         document.getElementById("page-subtitle").textContent =
             subtitles[page];
 
-        // Close mobile navigation after selection
         this.closeMobileNav();
     },
 
@@ -208,7 +224,10 @@ const App = {
             String(today.getDate()).padStart(2, "0")
         ].join("-");
 
-        document.getElementById("applied-date").value = localDate;
+        const appliedDateInput = document.getElementById("applied-date");
+        if (appliedDateInput) {
+            appliedDateInput.value = localDate;
+        }
     },
 
 
@@ -230,7 +249,6 @@ const App = {
 
             } else {
 
-                // Temporary local storage until Google Sheets is connected.
                 const saved = localStorage.getItem("careertrack_applications");
 
                 this.applications = saved
@@ -279,6 +297,7 @@ const App = {
         }
     },
 
+
     /* ======================================
        SETTINGS (LOCAL STORAGE)
     ====================================== */
@@ -290,33 +309,35 @@ const App = {
         } catch {
             this.settings = {};
         }
+
+        const qaEmailSelect = document.getElementById("qa-applied-email");
+        if (qaEmailSelect && this.settings.defaultAppliedEmail) {
+            qaEmailSelect.value = this.settings.defaultAppliedEmail;
+        }
     },
 
 
     openSettingsModal() {
-        document.getElementById("gemini-api-key").value =
-            this.settings.geminiApiKey || "";
+        const apiKeyEl = document.getElementById("gemini-api-key");
+        const modelEl = document.getElementById("gemini-model");
+        const emailEl = document.getElementById("default-applied-email");
+        const linkEl = document.getElementById("resume-link");
+        const profileEl = document.getElementById("candidate-profile");
 
-        document.getElementById("gemini-model").value =
-            this.settings.geminiModel || "gemini-2.5-flash";
-
-        document.getElementById("default-applied-email").value =
-            this.settings.defaultAppliedEmail || "nikhils3355@gmail.com";
-
-        document.getElementById("resume-link").value =
-            this.settings.resumeLink || "";
-
-        document.getElementById("candidate-profile").value =
-            this.settings.candidateProfile || "";
+        if (apiKeyEl) apiKeyEl.value = this.settings.geminiApiKey || "";
+        if (modelEl) modelEl.value = this.settings.geminiModel || "gemini-2.5-flash";
+        if (emailEl) emailEl.value = this.settings.defaultAppliedEmail || "nikhils3355@gmail.com";
+        if (linkEl) linkEl.value = this.settings.resumeLink || "";
+        if (profileEl) profileEl.value = this.settings.candidateProfile || "";
 
         document.getElementById("settings-modal")
-            .classList.add("active");
+            ?.classList.add("active");
     },
 
 
     closeSettingsModal() {
         document.getElementById("settings-modal")
-            .classList.remove("active");
+            ?.classList.remove("active");
     },
 
 
@@ -334,8 +355,229 @@ const App = {
             JSON.stringify(this.settings)
         );
 
+        const qaEmailSelect = document.getElementById("qa-applied-email");
+        if (qaEmailSelect && this.settings.defaultAppliedEmail) {
+            qaEmailSelect.value = this.settings.defaultAppliedEmail;
+        }
+
         this.closeSettingsModal();
         this.notify("Settings saved locally!");
+    },
+
+
+    /* ======================================
+       QUICK APPLY (GEMINI AI + GMAIL)
+    ====================================== */
+
+    async generateAIDraft() {
+        const apiKey = (this.settings.geminiApiKey || "").trim();
+        if (!apiKey) {
+            this.notify("Please save your Gemini API Key in Settings first.", true);
+            this.openSettingsModal();
+            return;
+        }
+
+        const jobDetails = this.value("qa-job-details");
+        if (!jobDetails) {
+            this.notify("Please paste a job description, LinkedIn post, or instructions.", true);
+            return;
+        }
+
+        const recruiterEmailInput = this.value("qa-recruiter-email");
+        const jobUrl = this.value("qa-job-url");
+        const model = this.settings.geminiModel || "gemini-2.5-flash";
+        const profile = this.settings.candidateProfile ||
+            "Nikhil Shingate, ServiceNow Developer with 5 years of experience in ITSM, CSM, Service Catalog, Flow Designer, Scoped Apps, ACLs, and REST Integrations.";
+        const resumeLink = this.settings.resumeLink || "";
+
+        const btn = document.getElementById("qa-generate-btn");
+        const originalText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = "Generating Draft...";
+
+        const prompt = `You are an expert career assistant drafting a concise, high-converting job application email on behalf of the candidate below.
+
+CANDIDATE PROFILE:
+${profile}
+${resumeLink ? `Portfolio / Resume Link: ${resumeLink}` : ""}
+
+INPUT DETAILS:
+- Recruiter Email provided: ${recruiterEmailInput || "Not provided (extract from post if available)"}
+- Job / Post URL: ${jobUrl || "Not provided"}
+- Job Description / Post / Instructions:
+${jobDetails}
+
+INSTRUCTIONS:
+1. Extract the Company Name, Job Position, Recruiter Name (if mentioned), and Recruiter Email (if mentioned in the text and not provided above). If Company Name is unknown, use "Hiring Team".
+2. Write a crisp, tailored subject line (e.g., "Application for ServiceNow Developer - Nikhil Shingate (5 YOE)").
+3. Write a natural, professional plain-text email body (no markdown asterisks or bold symbols) tailored to the job requirements, highlighting relevant skills from the candidate profile, and mentioning that the resume is attached${resumeLink ? " along with the portfolio link" : ""}.
+4. Sign off cleanly with the candidate's name and contact details from the profile.`;
+
+        try {
+            const response = await fetch(
+                `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+                {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        contents: [{ role: "user", parts: [{ text: prompt }] }],
+                        generationConfig: {
+                            responseMimeType: "application/json",
+                            responseSchema: {
+                                type: "OBJECT",
+                                properties: {
+                                    company: { type: "STRING" },
+                                    position: { type: "STRING" },
+                                    recruiterName: { type: "STRING" },
+                                    recruiterEmail: { type: "STRING" },
+                                    subject: { type: "STRING" },
+                                    body: { type: "STRING" }
+                                },
+                                required: ["company", "position", "subject", "body"]
+                            }
+                        }
+                    })
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data?.error?.message || "Gemini API request failed.");
+            }
+
+            const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!rawText) {
+                throw new Error("Empty response from Gemini.");
+            }
+
+            const parsed = JSON.parse(rawText);
+
+            document.getElementById("qa-company").value = parsed.company || "";
+            document.getElementById("qa-position").value = parsed.position || "";
+            document.getElementById("qa-recruiter-name").value = parsed.recruiterName || "";
+            document.getElementById("qa-to-email").value =
+                recruiterEmailInput || parsed.recruiterEmail || "";
+            document.getElementById("qa-draft-subject").value = parsed.subject || "";
+            document.getElementById("qa-draft-body").value = parsed.body || "";
+
+            const resultCard = document.getElementById("qa-result-card");
+            resultCard.style.display = "block";
+            resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
+
+            this.notify("Email draft generated!");
+        } catch (error) {
+            console.error("Gemini error:", error);
+            this.notify("AI Draft Error: " + error.message, true);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = originalText;
+        }
+    },
+
+
+    openGmailCompose() {
+        const fromEmail = this.value("qa-applied-email") || "nikhils3355@gmail.com";
+        const toEmail = this.value("qa-to-email");
+        const subject = this.value("qa-draft-subject");
+        const body = document.getElementById("qa-draft-body").value;
+
+        const params = new URLSearchParams({
+            view: "cm",
+            fs: "1",
+            to: toEmail,
+            su: subject,
+            body: body
+        });
+
+        const gmailUrl = `https://mail.google.com/mail/u/${encodeURIComponent(fromEmail)}/?${params.toString()}`;
+        window.open(gmailUrl, "_blank", "noopener");
+    },
+
+
+    async applyAndLogApplication() {
+        const company = this.value("qa-company");
+        const position = this.value("qa-position");
+
+        if (!company || !position) {
+            this.notify("Please enter Company Name and Job Position before logging.", true);
+            return;
+        }
+
+        // Open Gmail immediately before async call so popup blockers allow it
+        this.openGmailCompose();
+
+        const today = new Date();
+        const appliedDate = [
+            today.getFullYear(),
+            String(today.getMonth() + 1).padStart(2, "0"),
+            String(today.getDate()).padStart(2, "0")
+        ].join("-");
+
+        const jobUrl = this.value("qa-job-url");
+        const source = jobUrl.toLowerCase().includes("linkedin.com")
+            ? "LinkedIn"
+            : "Recruiter";
+
+        const application = {
+            id: this.generateId(),
+            company: company,
+            position: position,
+            jobUrl: jobUrl,
+            source: source,
+            status: "Applied",
+            appliedEmail: this.value("qa-applied-email"),
+            appliedDate: appliedDate,
+            followupDate: "",
+            interviewDate: "",
+            currentCTC: "",
+            expectedCTC: "",
+            offeredCTC: "",
+            recruiter: this.value("qa-recruiter-name"),
+            recruiterEmail: this.value("qa-to-email"),
+            recruiterPhone: "",
+            notes: `Applied via Quick Apply.\nSubject: ${this.value("qa-draft-subject")}`,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+        };
+
+        try {
+            this.applications.unshift(application);
+            await this.persistApplication(application, true);
+            this.render();
+            this.notify("Opened Gmail & logged application to tracker!");
+        } catch (error) {
+            console.error(error);
+            await this.loadApplications();
+            this.render();
+            this.notify("Gmail opened, but failed to save to Sheet: " + error.message, true);
+        }
+    },
+
+
+    copyDraftToClipboard() {
+        const subject = this.value("qa-draft-subject");
+        const body = document.getElementById("qa-draft-body").value;
+        const fullText = `Subject: ${subject}\n\n${body}`;
+
+        navigator.clipboard.writeText(fullText)
+            .then(() => this.notify("Subject & body copied to clipboard!"))
+            .catch(() => this.notify("Unable to copy to clipboard.", true));
+    },
+
+
+    clearQuickApply() {
+        document.getElementById("quick-apply-form")?.reset();
+        if (this.settings.defaultAppliedEmail) {
+            const qaEmailSelect = document.getElementById("qa-applied-email");
+            if (qaEmailSelect) {
+                qaEmailSelect.value = this.settings.defaultAppliedEmail;
+            }
+        }
+        const resultCard = document.getElementById("qa-result-card");
+        if (resultCard) {
+            resultCard.style.display = "none";
+        }
     },
 
 
@@ -359,6 +601,11 @@ const App = {
 
         this.setDefaultDate();
 
+        const appliedEmailSelect = document.getElementById("applied-email");
+        if (appliedEmailSelect && this.settings.defaultAppliedEmail) {
+            appliedEmailSelect.value = this.settings.defaultAppliedEmail;
+        }
+
         document.getElementById("application-modal")
             .classList.add("active");
     },
@@ -367,7 +614,7 @@ const App = {
     closeModal() {
 
         document.getElementById("application-modal")
-            .classList.remove("active");
+            ?.classList.remove("active");
 
     },
 
@@ -700,9 +947,9 @@ const App = {
                 <td>${this.statusBadge(item.status)}</td>
 
                 <td>${item.expectedCTC
-                ? this.escape(item.expectedCTC) + " LPA"
-                : "-"
-            }</td>
+                    ? this.escape(item.expectedCTC) + " LPA"
+                    : "-"
+                }</td>
 
                 <td>
 
@@ -747,12 +994,10 @@ const App = {
             ["Interview", "Awaiting Schedule"].includes(item.status)
         );
 
-        // Waiting for a date to be fixed
         const awaiting = active.filter(item =>
             item.status === "Awaiting Schedule" || timeOf(item) === null
         );
 
-        // Interview with a future date, earliest first
         const upcoming = active
             .filter(item =>
                 item.status === "Interview" &&
@@ -761,7 +1006,6 @@ const App = {
             )
             .sort((a, b) => timeOf(a) - timeOf(b));
 
-        // Interview date has passed, so status probably needs updating
         const past = active
             .filter(item =>
                 item.status === "Interview" &&
@@ -883,9 +1127,9 @@ const App = {
 
         const diff = Math.round((target - today) / 86400000);
 
-        if (diff === 0) return { text: "Today", cssClass: "is-soon" };
-        if (diff === 1) return { text: "Tomorrow", cssClass: "is-soon" };
-        if (diff > 1) return { text: `In ${diff} days`, cssClass: "" };
+        if (diff === 0)  return { text: "Today", cssClass: "is-soon" };
+        if (diff === 1)  return { text: "Tomorrow", cssClass: "is-soon" };
+        if (diff > 1)    return { text: `In ${diff} days`, cssClass: "" };
         if (diff === -1) return { text: "Yesterday", cssClass: "is-past" };
 
         return { text: `${Math.abs(diff)} days ago`, cssClass: "is-past" };
@@ -1063,10 +1307,10 @@ const App = {
 
     },
 
+
     toDateInput(value) {
         if (!value) return "";
 
-        // Already in YYYY-MM-DD format
         if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())) {
             return value.trim();
         }
@@ -1085,7 +1329,6 @@ const App = {
     toDateTimeInput(value) {
         if (!value) return "";
 
-        // Already in YYYY-MM-DDTHH:mm format
         if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value.trim())) {
             return value.trim().slice(0, 16);
         }

@@ -848,6 +848,36 @@ tbody tr:hover {
     align-items: center;
 }
 
+/* ==============================
+   QUICK APPLY (AI DRAFTER)
+================================ */
+
+.qa-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+}
+
+.primary-button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+@media (max-width: 700px) {
+    .topbar-actions {
+        flex-wrap: wrap;
+    }
+
+    .qa-actions {
+        flex-direction: column;
+    }
+
+    .qa-actions button {
+        width: 100%;
+    }
+}
 
 
 
